@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>AR Drawing</title>
+<meta name="claude:search" content="Bản mô phỏng chạy được của ứng dụng AR drawing trên điện thoại. Chụp hoặc tải một bức ảnh, app tách thành nét vẽ rồi cho chọn ba cách vẽ: vẽ cùng camera, đặt giấy lên màn hình để đồ, và vẽ với AR bám theo tờ giấy. Giao diện tối giản, khung điện thoại trên nền xám trung tính, có cảnh bàn vẽ mô phỏng khi không có camera. Interactive AR tracing, lightbox and camera lucida app prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 16V4M7 9l5-5 5 5"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="rotate" viewBox="0 0 24 24"><path d="M5 12a7 7 0 107-7H7M10 2L7 5l3 3"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="help_" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.200-1.500 2.300M12 17v.1"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="M4 20l1.200-4.800L16.500 4l3.500 3.500L8.800 18.800zM14 6.500l3.500 3.500"/></symbol>
+<symbol id="steps" viewBox="0 0 24 24"><path d="M4 19h5v-5h5V9h6"/></symbol>
+<symbol id="hue" viewBox="0 0 24 24"><path d="M12 3s6.500 7 6.500 11.500a6.500 6.500 0 01-13 0C5.500 10 12 3 12 3z"/></symbol>
+<symbol id="move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9"/></symbol>
+<symbol id="torch" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
+</defs></svg>
+<main>
+<section id="side"><h1>AR Drawing</h1><p id="sp"></p><h2 id="sh"></h2><ol id="so"></ol><p class="tip" id="st"></p></section>
+<div id="device"><div id="app">
+ <div class="scr" id="home">
+  <div id="hero"><canvas id="hc"></canvas></div>
+  <div class="body"><h2>Hôm nay bạn vẽ gì?</h2>
+   <div class="two"><button class="big pri" id="bshoot"><svg class="i"><use href="#cam"/></svg>Chụp ảnh</button><button class="big sec" id="bup"><svg class="i"><use href="#up"/></svg>Tải ảnh lên</button></div>
+   <p class="small">Hình có sẵn</p><div id="samples"></div></div>
+ </div>
+ <div class="scr" id="choose" hidden>
+  <div class="bar"><button class="ib" id="chback" aria-label="Chọn ảnh khác"><svg class="i"><use href="#back"/></svg></button><h2>Chọn cách vẽ</h2><button class="ib" id="rot90" aria-label="Xoay ảnh 90 độ"><svg class="i"><use href="#rotate"/></svg></button></div>
+  <div class="in"><canvas id="prev"></canvas><div class="opts" id="segstyle"></div>
+   <label class="rng" id="detrow">Chi tiết<input type="range" id="detail" min="0" max="100"></label>
+   <button class="mode" data-m="cam"><svg class="d" viewBox="0 0 52 52"><path d="M8 40h30l6 7H3zM14 10l26-4 1.500 6-26 4zM40 12v28"/><path d="M20 19l-6 17M32 17l3 19" stroke-dasharray="1.500 4"/><path class="a" d="M14 44c5-4 8 2 13-1 3-1.500 5-1 7 0"/></svg><div><b>Vẽ cùng camera</b><span>Nhìn qua màn hình, vẽ theo hình mờ</span></div><svg class="i"><use href="#next"/></svg></button>
+   <button class="mode" data-m="paper"><svg class="d" viewBox="0 0 52 52"><path d="M16 9V6a3 3 0 013-3h14a3 3 0 013 3v3M16 43v3a3 3 0 003 3h14a3 3 0 003-3v-3M6 9h40v34H6z"/><path class="a" d="M18 30c-2-10 5-14 9-9s9 3 7 9-14 6-16 0z"/></svg><div><b>Đặt giấy lên điện thoại</b><span>Màn hình thành hộp đèn để đồ nét</span></div><svg class="i"><use href="#next"/></svg></button>
+   <button class="mode" data-m="ar"><svg class="d" viewBox="0 0 52 52"><path d="M15 12l25 4-5 26-24-6z"/><path class="a" d="M20 30c-1-8 5-11 8-7s7 3 5 7-12 5-13 0z"/><path d="M4 12V4h8M40 4h8v8M48 40v8h-8M12 48H4v-8"/></svg><div><b>Vẽ với AR</b><span>Hình luôn bám theo tờ giấy</span></div><svg class="i"><use href="#next"/></svg></button>
+  </div></div>
+ <div class="scr" id="draw" hidden>
+  <div class="bar"><button class="ib" id="dback" aria-label="Quay lại"><svg class="i"><use href="#back"/></svg></button><h2 id="dt"></h2>
+   <button class="ib" id="helpb" aria-label="Hướng dẫn"><svg class="i"><use href="#help_"/></svg></button><button class="ib" id="torchb" aria-label="Đèn pin" hidden><svg class="i"><use href="#torch"/></svg></button><button class="ib" id="saveb" aria-label="Lưu ảnh" hidden><svg class="i"><use href="#save"/></svg></button><button class="ib" id="camb" aria-label="Camera thật"><svg class="i"><use href="#cam"/></svg></button><button class="ib" id="lockb" aria-label="Khóa hình"><svg class="i"><use href="#lock"/></svg></button></div>
+  <div id="stagebox"><canvas id="stage"></canvas><div id="chip" role="status"></div>
+   <button id="unlock" hidden><i></i><span>Giữ để mở khóa</span></button></div>
+  <div id="panel"><div id="trow"><div id="tools"></div><button class="ib" id="undob" aria-label="Hoàn tác nét" title="Hoàn tác nét"><svg class="i"><use href="#undo"/></svg></button><button class="ib" id="autob"></button></div><div id="ctl"></div><div id="tabs"></div></div>
+ </div>
+ <div id="shoot" hidden><video id="sv" playsinline muted></video><div class="msg" id="smsg" hidden><p id="smt"></p><button class="big pri" id="native">Mở camera của máy</button></div>
+  <footer><button id="scancel">Hủy</button><button id="snap" aria-label="Chụp"></button><button id="sup">Tải ảnh</button></footer></div>
+ <div id="help" hidden><h2 id="hh"></h2><ol id="ho"></ol><button class="big pri" id="hclose">Bắt đầu vẽ</button></div>
+ <div id="toast" role="status" hidden></div>
+</div><canvas id="sheet" hidden></canvas></div>
+</main>
+<div id="drop" hidden>Thả ảnh vào đây</div>
+<input type="file" id="fup" accept="image/*" hidden><input type="file" id="fcam" accept="image/*" capture="environment" hidden>
+<video id="video" playsinline muted hidden></video>
+<script src="app.js"></script>
+</body></html>
