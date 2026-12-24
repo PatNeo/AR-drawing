@@ -198,7 +198,7 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-lastT)
 function runAuto(dt){if(!auto)return;if(S.mode=='ar'&&!trk.H)return;let n=(auto.acc+=dt*Math.max(90,art.total/16));
  while(n>=1){n--;const c=auto.list[auto.c];if(!c){auto=null;penAt=null;drawActs();return}
   let p=place(T,c[auto.i]);if(S.mode=='cam')p=ap(inv(sim.H),...ap(flat(),...p));
-  if(!auto.i){auto.s={p:[]};inks.push(auto.s)}auto.s.p.push(p);penAt=p;if(++auto.i>=c.length){auto.c++;auto.i=0}}auto.acc=n}
+  if(!auto.i){auto.s={p:[],auto:true};inks.push(auto.s)}auto.s.p.push(p);penAt=p;if(++auto.i>=c.length){auto.c++;auto.i=0}}auto.acc=n}
 function size(){const r=$('stagebox').getBoundingClientRect();if(!r.width||S.scr!='draw')return;const o=W;W=r.width;H=r.height;dpr=Math.min(2,devicePixelRatio||1);stage.width=W*dpr;stage.height=H*dpr;
  const d=$('device').getBoundingClientRect(),framed=d.width<innerWidth-4,ov=framed?Math.min(38,innerWidth-d.right+12,r.left-4):0;SH={o:ov,w:W+2*ov,h:H,top:0};sheet.style.cssText=`left:${r.left-d.left-ov}px;top:${r.top-d.top}px;width:${SH.w}px;height:${H}px`;sheet.width=SH.w*dpr;sheet.height=H*dpr;
  if(trk.q&&Math.abs(o-W)>2)resetTrack()}
@@ -246,11 +246,13 @@ function drawPanel(){
  if(S.tab=='color')c.innerHTML=S.style=='line'?`<div class="row">${COL.map(([h,n])=>`<button class="sw" data-c="${h}" style="--c:${h}" aria-label="${n}" aria-pressed="${S.color==h}"></button>`).join('')}</div>`:'<p class="small">Đổi màu chỉ áp dụng cho kiểu “Nét viền”.</p>';
  if(S.tab=='pos')c.innerHTML=`<div class="row">${[['out','Nhỏ'],['in','To'],['rot','Xoay'],['flip','Lật'],['fit','Vừa'],...(S.mode=='ar'?[['hand','Góc giấy']]:[])].map(([k,n])=>`<button data-p="${k}"${k=='hand'?` aria-pressed="${S.hand}"`:''}>${n}</button>`).join('')}</div>`;
  $('lockb').setAttribute('aria-pressed',S.locked);$('camb').hidden=S.mode=='paper';$('camb').setAttribute('aria-pressed',S.real);drawActs()}
-function drawActs(){const l=auto?'Dừng vẽ mẫu':'Xem vẽ mẫu',b=$('autob');b.innerHTML=ic(auto?'stop':'play');b.title=l;b.setAttribute('aria-label',l);$('undob').disabled=!inks.length}
+// kiểu Ảnh gốc chỉ hiện ảnh: không có nét vẽ mẫu, nét người dùng tự vẽ vẫn giữ
+function dropDemo(){if(auto){auto=null;penAt=null}inks=inks.filter(s=>!s.auto)}
+function drawActs(){const l=auto?'Dừng vẽ mẫu':'Xem vẽ mẫu',b=$('autob');b.innerHTML=ic(auto?'stop':'play');b.title=l;b.setAttribute('aria-label',l);b.hidden=S.style=='photo';$('undob').disabled=!inks.length}
 $('tabs').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){S.tab=k;drawPanel()}};
 $('ctl').oninput=e=>{if(e.target.id=='op')S.op=+e.target.value};
 $('ctl').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
- if(d.s)S.style=d.s;if(d.t){S.step=+d.t;if(auto)auto=null,penAt=null}if(d.c)S.color=d.c;
+ if(d.s){S.style=d.s;if(d.s=='photo')dropDemo()}if(d.t){S.step=+d.t;if(auto)auto=null,penAt=null}if(d.c)S.color=d.c;
  if(d.p){if(d.p=='hand'){S.hand=!S.hand;if(S.hand){auto=null;S.tool='move';if(!trk.q){trk.q=[[W*.2,H*.2],[W*.8,H*.2],[W*.8,H*.8],[W*.2,H*.8]];trk.r=A4;fit()}}else{trk.miss=0;trk.goal=trk.q.map(p=>[...p])}}
   else if(S.locked)toast('Hình đang khóa. Bấm biểu tượng ổ khóa để mở.');
   else({out(){T.s*=.92},in(){T.s*=1.08},rot(){T.r+=Math.PI/12},flip(){T.f*=-1},fit(){fit()}})[d.p]()}
@@ -266,7 +268,7 @@ $('unlock').onpointerdown=hs;$('unlock').onpointerup=$('unlock').onpointerleave=
 function info(k){const i=INFO[k];$('sp').textContent=k=='home'?'Biến bức ảnh bất kỳ thành nét vẽ, rồi đồ lại lên giấy thật.':'';$('sp').hidden=k!='home';$('sh').textContent=$('hh').textContent=i.h;$('so').innerHTML=$('ho').innerHTML=i.s.map(s=>`<li>${s}</li>`).join('');$('st').textContent=i.t}
 function show(s){for(const k of['home','choose','draw'])$(k).hidden=k!=s;S.scr=s;if(s!='draw'){stopCam();auto=null;penAt=null;sheet.hidden=true;info('home')}if(s=='choose')drawChoose();if(s=='home')heroStart();keep()}
 function enter(m){S.mode=m;S.locked=S.hand=false;S.tab='op';S.tool=m=='ar'?'view':m=='paper'&&!touch?'draw':'move';inks=[];resetTrack();sim.uy=sim.ut=0;$('dt').textContent=INFO[m].n;show('draw');info(m);size();fit();drawPanel();keep();
- $('autob').click();if(m=='cam')S.tool='draw';if(m=='paper'&&touch){auto=null;penAt=null;inks=[];S.tool='move'}drawPanel();if(touch&&m!='paper'&&!noCam&&!restored)realCam()}
+ if(S.style!='photo')$('autob').click();if(m=='cam')S.tool='draw';if(m=='paper'&&touch){auto=null;penAt=null;inks=[];S.tool='move'}drawPanel();if(touch&&m!='paper'&&!noCam&&!restored)realCam()}
 
 /* ---------- camera ---------- */
 async function openCam(){if(!navigator.mediaDevices?.getUserMedia)throw{name:'NotAllowedError'};return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false})}
